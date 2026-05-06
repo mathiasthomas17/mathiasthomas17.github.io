@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title> Thomas — Data Analyst</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        bg: '#0A0F1C',
+        surface: '#111827',
+        elevated: '#1F2937',
+        indigo: { DEFAULT: '#4F46E5', soft: '#6366F1' },
+        cyan: { DEFAULT: '#22D3EE', soft: '#67E8F9' },
+        violet: '#8B5CF6',
+        text: { primary: '#E5E7EB', secondary: '#9CA3AF', subtle: '#6B7280' }
+      },
+      fontFamily: {
+        display: ['Syne', 'sans-serif'],
+        body: ['DM Sans', 'sans-serif'],
+        mono: ['DM Mono', 'monospace'],
+      }
+    }
+  }
+}
+</script>
+<style>
+  /* ── Base ─────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: #0A0F1C;
+    color: #E5E7EB;
+    font-family: 'DM Sans', sans-serif;
+    overflow-x: hidden;
+    line-height: 1.6;
+  }
+
+  /* ── Scroll Progress Bar ──────────────────────────── */
+  #progress-bar {
+    position: fixed; top: 0; left: 0; height: 2px; width: 0%;
+    background: linear-gradient(90deg, #4F46E5, #22D3EE);
+    z-index: 9999; transition: width 0.1s linear;
+  }
+
+  /* ── Noise texture overlay ────────────────────────── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0; opacity: 0.3;
+  }
+
+  /* ── Grid background ──────────────────────────────── */
+  .grid-bg {
+    background-image:
+      linear-gradient(rgba(79,70,229,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,70,229,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  /* ── Glow effects ────────────────────────────────── */
+  .glow-indigo { box-shadow: 0 0 40px rgba(79,70,229,0.18), 0 0 80px rgba(79,70,229,0.08); }
+  .glow-cyan   { box-shadow: 0 0 40px rgba(34,211,238,0.15), 0 0 80px rgba(34,211,238,0.06); }
+  .text-glow-indigo { text-shadow: 0 0 40px rgba(79,70,229,0.5); }
+  .text-glow-cyan   { text-shadow: 0 0 30px rgba(34,211,238,0.4); }
+
+  /* ── Glass card ───────────────────────────────────── */
+  .glass {
+    background: rgba(17,24,39,0.7);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .glass-hover {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .glass-hover:hover {
+    background: rgba(31,41,55,0.8);
+    border-color: rgba(79,70,229,0.3);
+    box-shadow: 0 8px 40px rgba(79,70,229,0.15), 0 0 0 1px rgba(79,70,229,0.1);
+    transform: translateY(-2px);
+  }
+
+  /* ── Navigation ───────────────────────────────────── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 16px 0;
+    transition: all 0.4s ease;
+  }
+  nav.scrolled {
+    background: rgba(10,15,28,0.85);
+    backdrop-filter: blur(24px);
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .nav-link {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: #9CA3AF;
+    text-decoration: none;
+    letter-spacing: 0.05em;
+    transition: color 0.2s;
+    position: relative;
+  }
+  .nav-link::after {
+    content: '';
+    position: absolute; bottom: -4px; left: 0; right: 0;
+    height: 1px; background: #22D3EE;
+    transform: scaleX(0); transition: transform 0.2s;
+  }
+  .nav-link:hover { color: #E5E7EB; }
+  .nav-link:hover::after { transform: scaleX(1); }
+
+  /* ── Hero ────────────────────────────────────────── */
+  .hero-section {
+    min-height: 100vh;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 120px 0 80px;
+    position: relative;
+  }
+  .hero-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+  }
+  .orb-1 {
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(79,70,229,0.12) 0%, transparent 70%);
+    top: -100px; right: -200px;
+    animation: float 8s ease-in-out infinite;
+  }
+  .orb-2 {
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(34,211,238,0.08) 0%, transparent 70%);
+    bottom: 50px; left: -100px;
+    animation: float 6s ease-in-out infinite reverse;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-20px); }
+  }
+
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px;
+    background: rgba(79,70,229,0.1);
+    border: 1px solid rgba(79,70,229,0.25);
+    border-radius: 100px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: #a5b4fc;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 28px;
+  }
+  .hero-badge-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #22D3EE;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .hero-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(3rem, 7vw, 6rem);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+  .hero-gradient-text {
+    background: linear-gradient(135deg, #E5E7EB 0%, #a5b4fc 50%, #22D3EE 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Typing cursor */
+  .cursor { display: inline-block; width: 3px; height: 1em; background: #22D3EE; margin-left: 4px; animation: blink 1s step-end infinite; vertical-align: middle; }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+  /* ── Buttons ─────────────────────────────────────── */
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 28px;
+    background: linear-gradient(135deg, #4F46E5, #6366F1);
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500; font-size: 0.875rem;
+    border-radius: 10px;
+    text-decoration: none;
+    border: none; cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+    box-shadow: 0 4px 20px rgba(79,70,229,0.35);
+    position: relative; overflow: hidden;
+  }
+  .btn-primary::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+    opacity: 0; transition: opacity 0.2s;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 30px rgba(79,70,229,0.5); }
+  .btn-primary:hover::before { opacity: 1; }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-ghost {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 28px;
+    background: transparent;
+    color: #E5E7EB;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500; font-size: 0.875rem;
+    border-radius: 10px;
+    text-decoration: none;
+    border: 1px solid rgba(255,255,255,0.1);
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+  }
+  .btn-ghost:hover {
+    border-color: rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.04);
+    transform: translateY(-1px);
+  }
+
+  /* ── Section titles ──────────────────────────────── */
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #22D3EE;
+    margin-bottom: 12px;
+  }
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: clamp(1.75rem, 4vw, 2.75rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: #E5E7EB;
+  }
+
+  /* ── Skills ──────────────────────────────────────── */
+  .skill-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px;
+    background: rgba(31,41,55,0.6);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    color: #9CA3AF;
+    transition: all 0.2s;
+    cursor: default;
+  }
+  .skill-tag:hover {
+    background: rgba(79,70,229,0.1);
+    border-color: rgba(79,70,229,0.35);
+    color: #c7d2fe;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(79,70,229,0.12);
+  }
+  .skill-tag.cyan:hover {
+    background: rgba(34,211,238,0.08);
+    border-color: rgba(34,211,238,0.3);
+    color: #a5f3fc;
+    box-shadow: 0 4px 16px rgba(34,211,238,0.1);
+  }
+  .skill-tag.violet:hover {
+    background: rgba(139,92,246,0.1);
+    border-color: rgba(139,92,246,0.3);
+    color: #ddd6fe;
+    box-shadow: 0 4px 16px rgba(139,92,246,0.12);
+  }
+
+  /* ── Project Cards ───────────────────────────────── */
+  .project-card {
+    background: rgba(17,24,39,0.6);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 16px;
+    padding: 28px;
+    transition: all 0.35s cubic-bezier(0.4,0,0.2,1);
+    position: relative; overflow: hidden;
+    cursor: pointer;
+  }
+  .project-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(79,70,229,0.5), rgba(34,211,238,0.3), transparent);
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .project-card:hover {
+    border-color: rgba(79,70,229,0.25);
+    box-shadow: 0 12px 48px rgba(79,70,229,0.12), 0 0 0 1px rgba(79,70,229,0.08);
+    transform: translateY(-4px);
+  }
+  .project-card:hover::before { opacity: 1; }
+
+  .project-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: #6B7280;
+    letter-spacing: 0.1em;
+  }
+  .project-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: #E5E7EB;
+    margin: 10px 0 8px;
+    line-height: 1.3;
+  }
+  .project-desc {
+    font-size: 0.85rem;
+    color: #9CA3AF;
+    line-height: 1.6;
+    margin-bottom: 20px;
+  }
+  .tech-tag {
+    display: inline-block;
+    padding: 3px 10px;
+    background: rgba(79,70,229,0.08);
+    border: 1px solid rgba(79,70,229,0.18);
+    border-radius: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: #a5b4fc;
+    margin: 3px;
+  }
+
+  /* ── Timeline ────────────────────────────────────── */
+  .timeline-item {
+    position: relative;
+    padding-left: 32px;
+    padding-bottom: 40px;
+  }
+  .timeline-item::before {
+    content: '';
+    position: absolute; left: 0; top: 8px; bottom: 0;
+    width: 1px;
+    background: linear-gradient(180deg, rgba(79,70,229,0.4), rgba(34,211,238,0.1), transparent);
+  }
+  .timeline-dot {
+    position: absolute; left: -5px; top: 6px;
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #4F46E5;
+    border: 2px solid rgba(79,70,229,0.3);
+    box-shadow: 0 0 12px rgba(79,70,229,0.5);
+  }
+  .timeline-item:last-child::before { display: none; }
+
+  /* ── Contact ─────────────────────────────────────── */
+  .contact-card {
+    background: rgba(17,24,39,0.5);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 16px;
+    padding: 24px;
+    display: flex; align-items: center; gap: 16px;
+    text-decoration: none;
+    transition: all 0.25s;
+  }
+  .contact-card:hover {
+    border-color: rgba(79,70,229,0.3);
+    background: rgba(79,70,229,0.06);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(79,70,229,0.12);
+  }
+  .contact-icon {
+    width: 48px; height: 48px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(79,70,229,0.12);
+    border: 1px solid rgba(79,70,229,0.2);
+    flex-shrink: 0;
+  }
+
+  /* ── Divider ─────────────────────────────────────── */
+  .section-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
+    margin: 0;
+  }
+
+  /* ── Scroll Reveal ───────────────────────────────── */
+  .reveal {
+    opacity: 0; transform: translateY(28px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+  .reveal-delay-4 { transition-delay: 0.4s; }
+  .reveal-delay-5 { transition-delay: 0.5s; }
+
+  /* ── Loader ──────────────────────────────────────── */
+  #loader {
+    position: fixed; inset: 0; background: #0A0F1C;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 9998; transition: opacity 0.5s ease, visibility 0.5s ease;
+  }
+  #loader.hidden { opacity: 0; visibility: hidden; }
+  .loader-inner {
+    display: flex; flex-direction: column; align-items: center; gap: 20px;
+  }
+  .loader-bar {
+    width: 200px; height: 2px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden;
+  }
+  .loader-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #4F46E5, #22D3EE);
+    border-radius: 2px;
+    animation: load 1.2s ease forwards;
+  }
+  @keyframes load { from { width: 0%; } to { width: 100%; } }
+
+  /* ── GitHub skeleton ─────────────────────────────── */
+  .skeleton {
+    background: linear-gradient(90deg, rgba(31,41,55,0.6) 25%, rgba(55,65,81,0.5) 50%, rgba(31,41,55,0.6) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 8px;
+  }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+  /* ── Stats bar ───────────────────────────────────── */
+  .stat-item {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 4px;
+  }
+  .stat-number {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 2rem;
+    line-height: 1;
+    background: linear-gradient(135deg, #E5E7EB, #a5b4fc);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .stat-label {
+    font-size: 0.78rem; color: #6B7280;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── Mobile menu ─────────────────────────────────── */
+  #mobile-menu { display: none; }
+  #mobile-menu.open { display: flex; }
+
+  @media (max-width: 768px) {
+    .hero-title { font-size: 2.6rem; }
+    .section-title { font-size: 1.8rem; }
+  }
+
+  /* footer line */
+  footer {
+    border-top: 1px solid rgba(255,255,255,0.04);
+    padding: 32px 0;
+    text-align: center;
+    font-size: 0.8rem;
+    color: #4B5563;
+    font-family: 'DM Mono', monospace;
+  }
+  footer span { color: #6B7280; }
+
+  /* ── Custom scrollbar ────────────────────────────── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(79,70,229,0.4); border-radius: 4px; }
+</style>
+</head>
+<body class="grid-bg">
+
+<!-- Loader -->
+<div id="loader">
+  <div class="loader-inner">
+    <div style="font-family:'DM Mono',monospace;font-size:0.75rem;color:#6B7280;letter-spacing:0.1em;">INITIALIZING</div>
+    <div class="loader-bar"><div class="loader-fill"></div></div>
+  </div>
+</div>
+
+<!-- Scroll Progress -->
+<div id="progress-bar"></div>
+
+<!-- ── Navigation ──────────────────────────────────── -->
+<nav id="navbar">
+  <div class="max-w-6xl mx-auto px-6 flex items-center justify-between">
+    <a href="#home" style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.1rem;color:#E5E7EB;text-decoration:none;">
+      mt<span style="color:#22D3EE;">.</span>
+    </a>
+    <!-- Desktop nav -->
+    <div class="hidden md:flex items-center gap-8">
+      <a href="#about"    class="nav-link">about</a>
+      <a href="#skills"   class="nav-link">skills</a>
+      <a href="#projects" class="nav-link">projects</a>
+      <a href="#journey"  class="nav-link">journey</a>
+      <a href="#contact"  class="nav-link">contact</a>
+    </div>
+    <a href="https://github.com/mathiasthomas17" target="_blank" rel="noopener" class="hidden md:flex btn-ghost" style="padding:8px 18px;font-size:0.8rem;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.34-3.369-1.34-.454-1.156-1.11-1.463-1.11-1.463-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.831.092-.645.35-1.085.636-1.334-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0112 6.836c.85.004 1.705.114 2.504.336 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.744 0 .267.18.578.688.48C19.137 20.162 22 16.416 22 12c0-5.523-4.477-10-10-10z"/></svg>
+      GitHub
+    </a>
+    <!-- Mobile hamburger -->
+    <button id="hamburger" class="md:hidden flex flex-col gap-1.5 p-2" aria-label="Menu">
+      <span class="w-5 h-0.5 bg-gray-400 transition-all"></span>
+      <span class="w-5 h-0.5 bg-gray-400 transition-all"></span>
+      <span class="w-4 h-0.5 bg-gray-400 transition-all"></span>
+    </button>
+  </div>
+  <!-- Mobile menu -->
+  <div id="mobile-menu" class="flex-col gap-1 px-6 pt-4 pb-6 md:hidden">
+    <a href="#about"    class="nav-link block py-2">about</a>
+    <a href="#skills"   class="nav-link block py-2">skills</a>
+    <a href="#projects" class="nav-link block py-2">projects</a>
+    <a href="#journey"  class="nav-link block py-2">journey</a>
+    <a href="#contact"  class="nav-link block py-2">contact</a>
+  </div>
+</nav>
+
+<!-- ── Hero ───────────────────────────────────────── -->
+<section id="home" class="hero-section">
+  <div class="hero-orb orb-1"></div>
+  <div class="hero-orb orb-2"></div>
+  <div class="max-w-6xl mx-auto px-6 relative z-10">
+    <div class="max-w-4xl">
+      <div class="hero-badge reveal">
+        <span class="hero-badge-dot"></span>
+        Open to opportunities
+      </div>
+      <h1 class="hero-title reveal reveal-delay-1">
+        <span class="hero-gradient-text"> Thomas INSIGHTS</span><br/>
+        <span style="color:#E5E7EB;">Data Analyst</span>
+      </h1>
+      <p class="reveal reveal-delay-2 mt-6" style="font-size:1.1rem;color:#9CA3AF;max-width:600px;line-height:1.75;">
+        <span id="typed-text"></span><span class="cursor"></span>
+      </p>
+      <!-- Stats -->
+      <div class="reveal reveal-delay-3 flex gap-8 mt-10 flex-wrap">
+        <div class="stat-item">
+          <span class="stat-number">5+</span>
+          <span class="stat-label">Tools Mastered</span>
+        </div>
+        <div style="width:1px;background:rgba(255,255,255,0.06);"></div>
+        <div class="stat-item">
+          <span class="stat-number">10+</span>
+          <span class="stat-label">Projects Built</span>
+        </div>
+        <div style="width:1px;background:rgba(255,255,255,0.06);"></div>
+        <div class="stat-item">
+          <span class="stat-number">3</span>
+          <span class="stat-label">Cloud Platforms</span>
+        </div>
+      </div>
+      <!-- CTAs -->
+      <div class="reveal reveal-delay-4 flex gap-4 mt-10 flex-wrap">
+        <a href="#projects" class="btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          View Projects
+        </a>
+        <a href="https://github.com/mathiasthomas17" target="_blank" rel="noopener" class="btn-ghost">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.34-3.369-1.34-.454-1.156-1.11-1.463-1.11-1.463-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.831.092-.645.35-1.085.636-1.334-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0112 6.836c.85.004 1.705.114 2.504.336 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.744 0 .267.18.578.688.48C19.137 20.162 22 16.416 22 12c0-5.523-4.477-10-10-10z"/></svg>
+          GitHub Profile
+        </a>
+      </div>
+    </div>
+  </div>
+  <!-- Scroll hint -->
+  <div class="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2" style="opacity:0.4;">
+    <span style="font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.1em;color:#6B7280;">SCROLL</span>
+    <div style="width:1px;height:40px;background:linear-gradient(180deg,rgba(34,211,238,0.5),transparent);animation:float 2s ease-in-out infinite;"></div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ── About ──────────────────────────────────────── -->
+<section id="about" class="py-28">
+  <div class="max-w-6xl mx-auto px-6">
+    <div class="grid md:grid-cols-2 gap-16 items-center">
+      <div>
+        <p class="section-label reveal">// about me</p>
+        <h2 class="section-title reveal reveal-delay-1">Turning raw data<br/>into clear decisions.</h2>
+        <p class="reveal reveal-delay-2 mt-6" style="color:#9CA3AF;line-height:1.85;font-size:0.95rem;">
+          I'm an aspiring data analyst with a passion for uncovering hidden insights within complex datasets. I believe the most powerful skill in data is not just the ability to query — it's the ability to tell a story that drives action.
+        </p>
+        <p class="reveal reveal-delay-3 mt-4" style="color:#9CA3AF;line-height:1.85;font-size:0.95rem;">
+          From designing ETL pipelines on cloud infrastructure to crafting interactive Power BI dashboards, I bridge the gap between raw data and business clarity. I'm constantly learning, building, and pushing the boundaries of what data can reveal.
+        </p>
+        <div class="reveal reveal-delay-4 mt-8 flex gap-4 flex-wrap">
+          <div class="glass" style="padding:12px 20px;border-radius:10px;">
+            <div style="font-family:'DM Mono',monospace;font-size:0.7rem;color:#6B7280;letter-spacing:0.08em;">FOCUS AREA</div>
+            <div style="font-size:0.9rem;color:#E5E7EB;margin-top:4px;">Data Engineering & Analytics</div>
+          </div>
+          <div class="glass" style="padding:12px 20px;border-radius:10px;">
+            <div style="font-family:'DM Mono',monospace;font-size:0.7rem;color:#6B7280;letter-spacing:0.08em;">CURRENTLY</div>
+            <div style="font-size:0.9rem;color:#22D3EE;margin-top:4px;">Building · Learning · Creating</div>
+          </div>
+        </div>
+      </div>
+      <!-- Abstract data visual -->
+      <div class="reveal reveal-delay-2 flex justify-center">
+        <div style="position:relative;width:320px;height:320px;">
+          <!-- Outer ring -->
+          <div style="position:absolute;inset:0;border-radius:50%;border:1px solid rgba(79,70,229,0.15);animation:spin 20s linear infinite;"></div>
+          <div style="position:absolute;inset:20px;border-radius:50%;border:1px dashed rgba(34,211,238,0.1);animation:spin 15s linear infinite reverse;"></div>
+          <!-- Center card -->
+          <div class="glass" style="position:absolute;inset:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" stroke-width="1.5">
+              <path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 4-8" stroke="#22D3EE"/>
+            </svg>
+            <span style="font-family:'Syne',sans-serif;font-weight:700;font-size:0.75rem;color:#6B7280;letter-spacing:0.1em;">DATA DRIVEN</span>
+          </div>
+          <!-- Floating badges -->
+          <div style="position:absolute;top:10px;right:10px;" class="skill-tag">SQL</div>
+          <div style="position:absolute;bottom:10px;left:10px;" class="skill-tag cyan">Python</div>
+          <div style="position:absolute;top:50%;left:-20px;transform:translateY(-50%);" class="skill-tag violet">AWS</div>
+          <div style="position:absolute;top:50%;right:-20px;transform:translateY(-50%);" class="skill-tag">Power BI</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ── Skills ─────────────────────────────────────── -->
+<section id="skills" class="py-28">
+  <div class="max-w-6xl mx-auto px-6">
+    <div class="text-center mb-16">
+      <p class="section-label reveal">// skills & tools</p>
+      <h2 class="section-title reveal reveal-delay-1">A toolkit built for<br/>modern data work.</h2>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-6">
+      <!-- Core -->
+      <div class="glass glass-hover reveal" style="border-radius:16px;padding:28px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;">
+          <div style="width:36px;height:36px;border-radius:8px;background:rgba(79,70,229,0.15);border:1px solid rgba(79,70,229,0.25);display:flex;align-items:center;justify-content:center;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </div>
+          <div>
+            <div style="font-family:'Syne',sans-serif;font-weight:600;font-size:0.95rem;color:#E5E7EB;">Core Analytics</div>
+            <div style="font-size:0.72rem;color:#6B7280;font-family:'DM Mono',monospace;">Foundation skills</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <span class="skill-tag">SQL</span>
+          <span class="skill-tag">Python</span>
+          <span class="skill-tag">Excel</span>
+          <span class="skill-tag">Power BI</span>
+          <span class="skill-tag">Data Cleaning</span>
+          <span class="skill-tag">Data Visualization</span>
+          <span class="skill-tag">ETL Pipelines</span>
+          <span class="skill-tag">Data Warehousing</span>
+        </div>
+      </div>
+
+      <!-- Libraries -->
+      <div class="glass glass-hover reveal reveal-delay-1" style="border-radius:16px;padding:28px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;">
+          <div style="width:36px;height:36px;border-radius:8px;background:rgba(34,211,238,0.1);border:1px solid rgba(34,211,238,0.2);display:flex;align-items:center;justify-content:center;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="2"><rect x="2" y="3" width="6" height="18" rx="1"/><rect x="9" y="8" width="6" height="13" rx="1"/><rect x="16" y="5" width="6" height="16" rx="1"/></svg>
+          </div>
+          <div>
+            <div style="font-family:'Syne',sans-serif;font-weight:600;font-size:0.95rem;color:#E5E7EB;">Libraries & Frameworks</div>
+            <div style="font-size:0.72rem;color:#6B7280;font-family:'DM Mono',monospace;">Python ecosystem</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <span class="skill-tag cyan">Pandas</span>
+          <span class="skill-tag cyan">NumPy</span>
+          <span class="skill-tag cyan">Matplotlib</span>
+          <span class="skill-tag cyan">Seaborn</span>
+          <span class="skill-tag cyan">DBT</span>
+          <span class="skill-tag cyan">APIs</span>
+          <span class="skill-tag cyan">Automation</span>
+          <span class="skill-tag cyan">Git & GitHub</span>
+        </div>
+      </div>
+
+      <!-- Cloud -->
+      <div class="glass glass-hover reveal reveal-delay-2" style="border-radius:16px;padding:28px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;">
+          <div style="width:36px;height:36px;border-radius:8px;background:rgba(139,92,246,0.1);border:1px solid rgba(139,92,246,0.2);display:flex;align-items:center;justify-content:center;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" stroke-width="2"><path d="M17.5 19H9a7 7 0 110-14 7 7 0 1112 4.5"/><path d="M17 14l3-3-3-3"/><path d="M14 18l-3 3 3 3"/></svg>
+          </div>
+          <div>
+            <div style="font-family:'Syne',sans-serif;font-weight:600;font-size:0.95rem;color:#E5E7EB;">Cloud & DevOps</div>
+            <div style="font-size:0.72rem;color:#6B7280;font-family:'DM Mono',monospace;">Infrastructure & tooling</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <span class="skill-tag violet">AWS</span>
+          <span class="skill-tag violet">Azure</span>
+          <span class="skill-tag violet">Docker</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ── Projects ───────────────────────────────────── -->
+<section id="projects" class="py-28">
+  <div class="max-w-6xl mx-auto px-6">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16">
+      <div>
+        <p class="section-label reveal">// projects</p>
+        <h2 class="section-title reveal reveal-delay-1">Real work,<br/>real impact.</h2>
+      </div>
+      <a href="https://github.com/mathiasthomas17" target="_blank" rel="noopener" class="reveal btn-ghost flex items-center gap-2" style="white-space:nowrap;align-self:flex-end;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.34-3.369-1.34-.454-1.156-1.11-1.463-1.11-1.463-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.831.092-.645.35-1.085.636-1.334-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0112 6.836c.85.004 1.705.114 2.504.336 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.744 0 .267.18.578.688.48C19.137 20.162 22 16.416 22 12c0-5.523-4.477-10-10-10z"/></svg>
+        View all on GitHub
+      </a>
+    </div>
+    <!-- Projects grid — populated by JS -->
+    <div id="projects-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <!-- Skeletons while loading -->
+      <div class="project-card"><div class="skeleton h-4 w-16 mb-4"></div><div class="skeleton h-6 w-3/4 mb-3"></div><div class="skeleton h-3 w-full mb-2"></div><div class="skeleton h-3 w-5/6 mb-6"></div><div class="flex gap-2"><div class="skeleton h-6 w-16"></div><div class="skeleton h-6 w-20"></div></div></div>
+      <div class="project-card"><div class="skeleton h-4 w-16 mb-4"></div><div class="skeleton h-6 w-3/4 mb-3"></div><div class="skeleton h-3 w-full mb-2"></div><div class="skeleton h-3 w-5/6 mb-6"></div><div class="flex gap-2"><div class="skeleton h-6 w-16"></div><div class="skeleton h-6 w-20"></div></div></div>
+      <div class="project-card"><div class="skeleton h-4 w-16 mb-4"></div><div class="skeleton h-6 w-3/4 mb-3"></div><div class="skeleton h-3 w-full mb-2"></div><div class="skeleton h-3 w-5/6 mb-6"></div><div class="flex gap-2"><div class="skeleton h-6 w-16"></div><div class="skeleton h-6 w-20"></div></div></div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ── Journey ────────────────────────────────────── -->
+<section id="journey" class="py-28">
+  <div class="max-w-6xl mx-auto px-6">
+    <div class="grid md:grid-cols-2 gap-16">
+      <div>
+        <p class="section-label reveal">// journey</p>
+        <h2 class="section-title reveal reveal-delay-1">Building skills,<br/>one milestone at a time.</h2>
+        <p class="reveal reveal-delay-2 mt-6" style="color:#9CA3AF;line-height:1.85;font-size:0.9rem;">
+          Every project is a step forward. Every dataset, a new challenge. Here's how my journey in data analytics has unfolded.
+        </p>
+      </div>
+      <div class="mt-4">
+        <div class="timeline-item reveal">
+          <div class="timeline-dot"></div>
+          <div style="font-family:'DM Mono',monospace;font-size:0.7rem;color:#22D3EE;letter-spacing:0.08em;margin-bottom:6px;">2024 — Present</div>
+          <div style="font-family:'Syne',sans-serif;font-weight:600;color:#E5E7EB;font-size:1rem;">Advanced Data Engineering</div>
+          <div style="font-size:0.85rem;color:#9CA3AF;margin-top:6px;line-height:1.7;">Deepening expertise in cloud platforms (AWS, Azure), building robust ETL pipelines, and working with DBT for data transformation at scale.</div>
+        </div>
+        <div class="timeline-item reveal reveal-delay-1">
+          <div class="timeline-dot" style="background:#22D3EE;box-shadow:0 0 12px rgba(34,211,238,0.5);border-color:rgba(34,211,238,0.3);"></div>
+          <div style="font-family:'DM Mono',monospace;font-size:0.7rem;color:#22D3EE;letter-spacing:0.08em;margin-bottom:6px;">2023</div>
+          <div style="font-family:'Syne',sans-serif;font-weight:600;color:#E5E7EB;font-size:1rem;">Python & Data Analysis</div>
+          <div style="font-size:0.85rem;color:#9CA3AF;margin-top:6px;line-height:1.7;">Mastered Pandas, NumPy, and visualization libraries. Automated reporting workflows and built data cleaning pipelines that reduced manual effort significantly.</div>
+        </div>
+        <div class="timeline-item reveal reveal-delay-2">
+          <div class="timeline-dot" style="background:#8B5CF6;box-shadow:0 0 12px rgba(139,92,246,0.5);border-color:rgba(139,92,246,0.3);"></div>
+          <div style="font-family:'DM Mono',monospace;font-size:0.7rem;color:#22D3EE;letter-spacing:0.08em;margin-bottom:6px;">2022</div>
+          <div style="font-family:'Syne',sans-serif;font-weight:600;color:#E5E7EB;font-size:1rem;">SQL & Business Intelligence</div>
+          <div style="font-size:0.85rem;color:#9CA3AF;margin-top:6px;line-height:1.7;">Built a strong foundation in SQL, advanced Excel, and Power BI dashboards. Delivered insights that informed key business decisions.</div>
+        </div>
+        <div class="timeline-item reveal reveal-delay-3">
+          <div class="timeline-dot" style="background:#4F46E5;opacity:0.6;"></div>
+          <div style="font-family:'DM Mono',monospace;font-size:0.7rem;color:#22D3EE;letter-spacing:0.08em;margin-bottom:6px;">2021</div>
+          <div style="font-family:'Syne',sans-serif;font-weight:600;color:#E5E7EB;font-size:1rem;">The Beginning</div>
+          <div style="font-size:0.85rem;color:#9CA3AF;margin-top:6px;line-height:1.7;">First encounter with data — realized the power of turning numbers into narratives. Started learning analytics fundamentals and never looked back.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ── Contact ────────────────────────────────────── -->
+<section id="contact" class="py-28">
+  <div class="max-w-6xl mx-auto px-6">
+    <!-- CTA banner -->
+    <div class="reveal glass" style="border-radius:20px;padding:56px;text-align:center;position:relative;overflow:hidden;margin-bottom:64px;">
+      <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(79,70,229,0.1) 0%,transparent 70%);pointer-events:none;"></div>
+      <p class="section-label" style="justify-content:center;display:block;">// let's connect</p>
+      <h2 class="section-title reveal-delay-1" style="margin-top:12px;">Ready to turn data<br/>into your next advantage?</h2>
+      <p style="color:#9CA3AF;margin-top:16px;max-width:480px;margin-left:auto;margin-right:auto;font-size:0.9rem;line-height:1.8;">
+        Whether you're looking for a data analyst to join your team, or want to collaborate on a project — I'd love to hear from you.
+      </p>
+      <div class="flex justify-center gap-4 flex-wrap mt-10">
+        <a href="mailto:mathiasthomas@example.com" class="btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 01-2.06 0L2 7"/></svg>
+          Send Email
+        </a>
+        <a href="https://linkedin.com/in/mathiasthomas17" target="_blank" rel="noopener" class="btn-ghost">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6zM2 9h4v12H2z"/><circle cx="4" cy="4" r="2"/></svg>
+          LinkedIn
+        </a>
+      </div>
+    </div>
+
+    <!-- Contact links grid -->
+    <div class="grid md:grid-cols-3 gap-4">
+      <a href="mailto:mathiasthomas@example.com" class="contact-card reveal">
+        <div class="contact-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 01-2.06 0L2 7"/></svg>
+        </div>
+        <div>
+          <div style="font-size:0.78rem;color:#6B7280;font-family:'DM Mono',monospace;letter-spacing:0.05em;">EMAIL</div>
+          <div style="color:#E5E7EB;font-size:0.9rem;margin-top:2px;">mathiasthomas@example.com</div>
+        </div>
+      </a>
+      <a href="https://github.com/mathiasthomas17" target="_blank" rel="noopener" class="contact-card reveal reveal-delay-1">
+        <div class="contact-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="#4F46E5"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.34-3.369-1.34-.454-1.156-1.11-1.463-1.11-1.463-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.831.092-.645.35-1.085.636-1.334-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0112 6.836c.85.004 1.705.114 2.504.336 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.744 0 .267.18.578.688.48C19.137 20.162 22 16.416 22 12c0-5.523-4.477-10-10-10z"/></svg>
+        </div>
+        <div>
+          <div style="font-size:0.78rem;color:#6B7280;font-family:'DM Mono',monospace;letter-spacing:0.05em;">GITHUB</div>
+          <div style="color:#E5E7EB;font-size:0.9rem;margin-top:2px;">@mathiasthomas17</div>
+        </div>
+      </a>
+      <a href="https://linkedin.com/in/mathiasthomas17" target="_blank" rel="noopener" class="contact-card reveal reveal-delay-2">
+        <div class="contact-icon" style="background:rgba(34,211,238,0.1);border-color:rgba(34,211,238,0.2);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="#22D3EE"><path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6zM2 9h4v12H2z"/><circle cx="4" cy="4" r="2"/></svg>
+        </div>
+        <div>
+          <div style="font-size:0.78rem;color:#6B7280;font-family:'DM Mono',monospace;letter-spacing:0.05em;">LINKEDIN</div>
+          <div style="color:#E5E7EB;font-size:0.9rem;margin-top:2px;">mathiasthomas17</div>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="max-w-6xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4">
+    <span>© 2024 <span>Mathias Thomas</span>. Built with precision.</span>
+    <span style="font-size:0.72rem;color:#374151;">Data Analyst · Kenya</span>
+  </div>
+</footer>
+
+<!-- ── Scripts ────────────────────────────────────── -->
+<script>
+// ── Loader ──────────────────────────────────────────
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hidden');
+  }, 1400);
+});
+
+// ── Progress bar ─────────────────────────────────────
+window.addEventListener('scroll', () => {
+  const scrollTop = document.documentElement.scrollTop;
+  const docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+  document.getElementById('progress-bar').style.width = `${(scrollTop / docHeight) * 100}%`;
+});
+
+// ── Sticky nav ───────────────────────────────────────
+window.addEventListener('scroll', () => {
+  document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 30);
+});
+
+// ── Mobile menu ──────────────────────────────────────
+document.getElementById('hamburger').addEventListener('click', () => {
+  document.getElementById('mobile-menu').classList.toggle('open');
+});
+document.querySelectorAll('#mobile-menu a').forEach(a => {
+  a.addEventListener('click', () => document.getElementById('mobile-menu').classList.remove('open'));
+});
+
+// ── Scroll reveal ─────────────────────────────────────
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// ── Typing effect ─────────────────────────────────────
+const phrases = [
+  'Transforming raw datasets into actionable insights.',
+  'Building pipelines that power smarter decisions.',
+  'Visualizing complexity with clarity and precision.',
+  'Making data work for people, not the other way around.'
+];
+let phraseIdx = 0, charIdx = 0, deleting = false;
+const typedEl = document.getElementById('typed-text');
+function type() {
+  const current = phrases[phraseIdx];
+  if (!deleting) {
+    typedEl.textContent = current.slice(0, charIdx + 1);
+    charIdx++;
+    if (charIdx === current.length) { deleting = true; setTimeout(type, 2200); return; }
+  } else {
+    typedEl.textContent = current.slice(0, charIdx - 1);
+    charIdx--;
+    if (charIdx === 0) { deleting = false; phraseIdx = (phraseIdx + 1) % phrases.length; }
+  }
+  setTimeout(type, deleting ? 30 : 48);
+}
+setTimeout(type, 1600);
+
+// ── GitHub API ────────────────────────────────────────
+const langColors = {
+  Python: '#3572A5', JavaScript: '#F1E05A', HTML: '#E34C26',
+  CSS: '#563d7c', SQL: '#e38c00', Jupyter: '#DA5B0B',
+  Shell: '#89E051', TypeScript: '#2B7489', R: '#198CE7',
+  Default: '#6B7280'
+};
+const fallbackProjects = [
+  { name: 'sales-analytics-dashboard', description: 'Interactive Power BI dashboard analyzing sales KPIs, regional performance, and trend forecasting from multi-source data.', html_url: 'https://github.com/mathiasthomas17', topics: ['power-bi', 'sql', 'data-visualization'], language: 'SQL' },
+  { name: 'etl-pipeline-aws', description: 'Automated ETL pipeline using AWS Glue and S3 to ingest, transform, and load large-scale transactional data into Redshift.', html_url: 'https://github.com/mathiasthomas17', topics: ['python', 'aws', 'etl', 'docker'], language: 'Python' },
+  { name: 'customer-churn-predictor', description: 'Machine learning model using Pandas and Scikit-learn to predict customer churn with 87% accuracy from CRM data.', html_url: 'https://github.com/mathiasthomas17', topics: ['python', 'pandas', 'machine-learning'], language: 'Python' },
+  { name: 'dbt-data-warehouse', description: 'Modular dbt project implementing layered data transformations (staging → marts) for a modern analytics stack on Azure Synapse.', html_url: 'https://github.com/mathiasthomas17', topics: ['dbt', 'azure', 'data-warehousing', 'sql'], language: 'SQL' },
+  { name: 'market-trend-analysis', description: 'Python-based market data scraper and analyzer using Matplotlib & Seaborn to visualize price trends and trading signals.', html_url: 'https://github.com/mathiasthomas17', topics: ['python', 'seaborn', 'matplotlib', 'automation'], language: 'Python' },
+  { name: 'github-stats-tracker', description: 'Automated GitHub repository statistics aggregator using the GitHub API, storing results in a PostgreSQL database.', html_url: 'https://github.com/mathiasthomas17', topics: ['python', 'api', 'postgresql', 'automation'], language: 'Python' }
+];
+
+function renderProjects(repos) {
+  const grid = document.getElementById('projects-grid');
+  grid.innerHTML = '';
+  const toShow = repos.slice(0, 6);
+  toShow.forEach((repo, i) => {
+    const color = langColors[repo.language] || langColors.Default;
+    const topics = (repo.topics || []).slice(0, 4);
+    const card = document.createElement('div');
+    card.className = 'project-card reveal';
+    if (i % 3 === 1) card.classList.add('reveal-delay-1');
+    if (i % 3 === 2) card.classList.add('reveal-delay-2');
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;">
+        <span class="project-num">0${i+1}</span>
+        <a href="${repo.html_url}" target="_blank" rel="noopener" style="color:#6B7280;transition:color 0.2s;" onmouseover="this.style.color='#E5E7EB'" onmouseout="this.style.color='#6B7280'">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </a>
+      </div>
+      <div class="project-title">${repo.name.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}</div>
+      <p class="project-desc">${repo.description || 'A data analytics project exploring patterns, pipelines, and insights.'}</p>
+      <div style="margin-bottom:16px;display:flex;flex-wrap:wrap;">
+        ${topics.map(t => `<span class="tech-tag">${t}</span>`).join('')}
+      </div>
+      ${repo.language ? `<div style="display:flex;align-items:center;gap:6px;margin-top:auto;"><span style="width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0;"></span><span style="font-family:'DM Mono',monospace;font-size:0.7rem;color:#6B7280;">${repo.language}</span></div>` : ''}
+    `;
+    card.onclick = () => window.open(repo.html_url, '_blank');
+    grid.appendChild(card);
+  });
+  // re-observe new cards
+  document.querySelectorAll('#projects-grid .reveal').forEach(el => observer.observe(el));
+}
+
+async function fetchGitHubRepos() {
+  try {
+    const res = await fetch('https://api.github.com/users/mathiasthomas17/repos?sort=updated&per_page=10');
+    if (!res.ok) throw new Error('API error');
+    const repos = await res.json();
+    const valid = repos.filter(r => !r.fork && r.description);
+    renderProjects(valid.length >= 3 ? valid : fallbackProjects);
+  } catch {
+    renderProjects(fallbackProjects);
+  }
+}
+fetchGitHubRepos();
+</script>
+<style>@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }</style>
+</body>
+</html>
